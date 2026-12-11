@@ -470,3 +470,72 @@ def test_feature_collection_serializer():
     assert "bbox" not in featcoll_ser
     assert "bbox" not in featcoll_ser["features"][0]
     assert "bbox" not in featcoll_ser["features"][0]["geometry"]
+
+
+def test_feature_serializer_exclude_none():
+    """Required nullable Feature keys are preserved when exclude_none=True."""
+    f = Feature(type="Feature", geometry=None, properties=None)
+    expected = {"type": "Feature", "geometry": None, "properties": None}
+
+    dumped = f.model_dump(exclude_none=True)
+    assert dumped == expected
+    assert Feature.model_validate(dumped) == f
+
+    dumped_json_mode = f.model_dump(mode="json", exclude_none=True)
+    assert dumped_json_mode == expected
+    assert Feature.model_validate(dumped_json_mode) == f
+
+    dumped_json = f.model_dump_json(exclude_none=True)
+    assert dumped_json == '{"type":"Feature","geometry":null,"properties":null}'
+    assert Feature.model_validate_json(dumped_json) == f
+
+    # Explicit exclude and include are respected
+    assert f.model_dump(exclude_none=True, exclude={"geometry"}) == {
+        "type": "Feature",
+        "properties": None,
+    }
+    assert f.model_dump(exclude_none=True, exclude={"properties": True}) == {
+        "type": "Feature",
+        "geometry": None,
+    }
+    assert f.model_dump(exclude_none=True, exclude={"geometry": False}) == expected
+    assert f.model_dump(exclude_none=True, include={"type"}) == {"type": "Feature"}
+    assert f.model_dump(exclude_none=True, include={"type", "geometry"}) == {
+        "type": "Feature",
+        "geometry": None,
+    }
+
+    # Nested None fields in properties/geometry are still excluded
+    class OptionalProps(BaseModel):
+        name: str
+        note: Any = None
+
+    f_nested = Feature[Polygon, OptionalProps](
+        type="Feature",
+        geometry=None,
+        properties=OptionalProps(name="a", note=None),
+    )
+    assert f_nested.model_dump(exclude_none=True) == {
+        "type": "Feature",
+        "geometry": None,
+        "properties": {"name": "a"},
+    }
+
+    # FeatureCollection with null-geometry/null-properties Feature
+    fc = FeatureCollection(type="FeatureCollection", features=[f])
+    fc_dumped = fc.model_dump(exclude_none=True)
+    assert fc_dumped == {
+        "type": "FeatureCollection",
+        "features": [expected],
+    }
+    assert FeatureCollection.model_validate(fc_dumped) == fc
+    assert (
+        FeatureCollection.model_validate_json(fc.model_dump_json(exclude_none=True))
+        == fc
+    )
+    assert fc.model_dump(
+        exclude_none=True, exclude={"features": {"__all__": {"geometry"}}}
+    ) == {
+        "type": "FeatureCollection",
+        "features": [{"type": "Feature", "properties": None}],
+    }

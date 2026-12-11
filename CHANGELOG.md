@@ -8,6 +8,8 @@ Note: Minor version `0.X.0` update might break the API, It's recommended to pin 
 
 ## [unreleased]
 
+* Preserve required nullable GeoJSON fields (`geometry`, `properties`) on `Feature` when serializing with `exclude_none=True`.
+
 ## [2.2.0] - 2026-09-21
 
 * Accept finite floating-point Feature IDs while preserving integer and string IDs. (author @bensynapse, https://github.com/developmentseed/geojson-pydantic/pull/205)

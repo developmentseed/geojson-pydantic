@@ -100,3 +100,51 @@ def test_exclude_if_none_kwargs() -> None:
   "field": "test"
 }"""
     )
+
+
+def test_include_if_none_subclass() -> None:
+    class TestClass(_GeoJsonBase):
+        req_field: Union[str, None] = Field(...)
+        opt_field: Union[str, None] = None
+        alias_field: Union[str, None] = Field(default=None, alias="aliased")
+        __geojson_include_if_none__: Set[str] = {
+            "req_field",
+            "opt_field",
+            "alias_field",
+        }
+
+    model = TestClass(req_field=None)
+    assert model.model_dump(exclude_none=True) == {
+        "req_field": None,
+        "opt_field": None,
+        "alias_field": None,
+    }
+    assert model.model_dump(exclude_none=True, by_alias=True) == {
+        "req_field": None,
+        "opt_field": None,
+        "aliased": None,
+    }
+    assert model.model_dump(exclude_none=True, exclude={"opt_field"}) == {
+        "req_field": None,
+        "alias_field": None,
+    }
+    assert model.model_dump(
+        exclude_none=True,
+        exclude={"opt_field": True, "alias_field": ..., "req_field": False},
+    ) == {"req_field": None}
+    assert model.model_dump(exclude_none=True, include={"req_field"}) == {
+        "req_field": None
+    }
+    assert model.model_dump(exclude_none=True, exclude_unset=True) == {
+        "req_field": None
+    }
+    assert model.model_dump(exclude_none=True, exclude_defaults=True) == {
+        "req_field": None
+    }
+    # Non-null values are kept normally
+    populated = TestClass(req_field="ok", opt_field="set", aliased="val")
+    assert populated.model_dump(exclude_none=True) == {
+        "req_field": "ok",
+        "opt_field": "set",
+        "alias_field": "val",
+    }

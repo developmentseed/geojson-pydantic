@@ -30,6 +30,7 @@ class Feature(_GeoJsonBase, Generic[Geom, Props]):
     ] = None
 
     __geojson_exclude_if_none__ = {"bbox", "id"}
+    __geojson_include_if_none__ = {"geometry", "properties"}
 
     @field_validator("geometry", mode="before")
     def set_geometry(cls, geometry: Any) -> Any:
