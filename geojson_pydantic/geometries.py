@@ -67,7 +67,8 @@ def _polygons_wkt_coordinates(
     coordinates: List[PolygonCoords], force_z: bool = False
 ) -> str:
     return ", ".join(
-        f"({_lines_wkt_coordinates(polygon, force_z)})" for polygon in coordinates
+        f"({_lines_wkt_coordinates(polygon, force_z)})" if polygon else "EMPTY"
+        for polygon in coordinates
     )
 
 
