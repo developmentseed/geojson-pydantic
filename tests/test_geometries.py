@@ -1036,3 +1036,13 @@ def test_geometry_new_invalid(obj, kwargs):
     """raise ValidationError with type is invalid."""
     with pytest.raises(ValidationError):
         obj.create(**kwargs)
+
+
+def test_multipolygon_wkt_empty_member():
+    polygon = [[(0, 0), (2, 0), (0, 1), (0, 0)]]
+    multi = MultiPolygon(type="MultiPolygon", coordinates=[[], polygon])
+
+    parsed = shapely.from_wkt(multi.wkt)
+    assert len(parsed.geoms) == 2
+    assert parsed.geoms[0].is_empty
+    assert parsed.geoms[1].equals(shapely.Polygon(polygon[0]))
